@@ -1,0 +1,71 @@
+name: Build YTTA Script Maker APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download iAdb-api Libraries
+        run: |
+          mkdir -p app/libs
+          curl -L -o app/libs/aidl-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/aidl-release.aar
+          curl -L -o app/libs/api-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/api-release.aar
+          curl -L -o app/libs/provider-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/provider-release.aar
+          curl -L -o app/libs/shared-release.aar https://raw.githubusercontent.com/FileContainer/iAdb-api/main/release/shared-release.aar
+
+      - name: Generate App Icon
+        run: |
+          pip install pillow
+          python3 - << 'EOF'
+          import os, glob
+          from PIL import Image
+
+          assets_dir = "app/src/main/assets"
+          out_dir = "app/src/main/res/mipmap-xxxhdpi"
+          os.makedirs(assets_dir, exist_ok=True)
+          os.makedirs(out_dir, exist_ok=True)
+
+          images = []
+          for ext in ("*.jpg", "*.jpeg", "*.png", "*.webp", "*.JPG", "*.JPEG", "*.PNG"):
+              images.extend(glob.glob(os.path.join(assets_dir, ext)))
+
+          if images:
+              img = Image.open(images[0]).convert("RGBA")
+              w, h = img.size
+              side = min(w, h)
+              img = img.crop(((w - side) // 2, 0, (w + side) // 2, side))
+              img = img.resize((512, 512), Image.LANCZOS)
+          else:
+              img = Image.new("RGBA", (512, 512), (11, 15, 25, 255))
+
+          img.save(os.path.join(out_dir, "ic_launcher.png"))
+          img.save(os.path.join(out_dir, "ic_launcher_round.png"))
+          EOF
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTTA-Script-Maker-Debug
+          path: app/build/outputs/apk/debug/app-debug.apk
