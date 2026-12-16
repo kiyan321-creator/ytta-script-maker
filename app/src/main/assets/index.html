@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YTTA Script Maker</title>
+  <style>
+    :root {
+      --bg-base: #050811;
+      --glass-bg: rgba(15, 22, 38, 0.58);
+      --glass-soft: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.18);
+      --primary: #38bdf8;
+      --gold: #f5c56b;
+      --success: #34d399;
+      --danger: #f87171;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 16px 36px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .orb-1 {
+      width: 240px;
+      height: 240px;
+      background: rgba(56, 189, 248, 0.24);
+      top: -60px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 220px;
+      height: 220px;
+      background: rgba(245, 197, 107, 0.16);
+      top: 35%;
+      right: -70px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    .title-wrap h1 {
+      font-size: 1.22rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 30%, var(--gold) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-wrap p {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(248, 113, 113, 0.14);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.34);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .badge.connected {
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.38);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 var(--glass-highlight);
+    }
+
+    .card-title {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-info {
+      font-size: 0.86rem;
+      line-height: 1.4;
+    }
+
+    .status-info small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-top: 2px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input {
+      width: 100%;
+      background: var(--glass-soft);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .scan-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .scan-results {
+      display: none;
+      max-height: 130px;
+      overflow-y: auto;
+      background: rgba(3, 6, 14, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 12px;
+    }
+
+    .scan-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .scan-item:active {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .scan-item span {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .scan-item small {
+      color: var(--gold);
+      font-size: 0.72rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      border-radius: 11px;
+      white-space: nowrap;
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-primary {
+      width: 100%;
+      color: #fff;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(37, 99, 235, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-gold {
+      width: 100%;
+      background: rgba(245, 197, 107, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(245, 197, 107, 0.34);
+      margin-bottom: 10px;
+    }
+
+    .check-row {
+      display: flex;
+      gap: 14px;
+      margin: 6px 0 14px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    .check-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .log-box {
+      background: rgba(3, 6, 14, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.73rem;
+      color: #e2e8f0;
+      height: 135px;
+      overflow-y: auto;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="title-wrap">
+        <h1>YTTA Script Maker</h1>
+        <p>Auto Skin Swapper • Android 13–16</p>
+      </div>
+      <div id="adbBadge" class="badge">
+        <span class="dot"></span>
+        <span id="adbBadgeText">Terputus</span>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">1. Akses Data MLBB (iAdb / Shizuku)</div>
+      <div class="status-row">
+        <div class="status-info">
+          <span id="serviceStatus">Menunggu koneksi iAdb / Shizuku...</span>
+          <small>Output: Download/YTTA_Scripts/*.zip</small>
+        </div>
+        <button class="btn btn-glass btn-sm" onclick="connectService()">Hubungkan</button>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">2. Scan Kode Skin di MLBB</div>
+      <div class="scan-row">
+        <input class="input" id="scanKeyword" type="text" placeholder="Cari nama hero / angka (misal: lesley / 53)" />
+        <button class="btn btn-glass btn-sm" onclick="scanCodes()">Scan</button>
+      </div>
+      <div class="scan-results" id="scanResults"></div>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">3. Konfigurasi Skin Swap</div>
+
+      <div class="field">
+        <label>Nama File Output (.zip)</label>
+        <input class="input" id="outName" type="text" placeholder="Contoh: Lesley_NoSkin_to_Legend" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Kode ID Skin Sumber</label>
+          <input class="input" id="srcId" type="text" placeholder="Misal: 5308" />
+        </div>
+        <div class="field">
+          <label>Kode ID Target (No Skin)</label>
+          <input class="input" id="dstId" type="text" placeholder="Misal: 5301" />
+        </div>
+      </div>
+
+      <button class="btn btn-gold" onclick="scanHeroIds()">Cek Kelengkapan File Sumber</button>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="incArt" checked /> Art</label>
+        <label><input type="checkbox" id="incAudio" checked /> Audio</label>
+        <label><input type="checkbox" id="incUi" checked /> UI</label>
+      </div>
+
+      <button class="btn btn-primary" onclick="buildScriptZip()">Buat Skrip .ZIP Otomatis</button>
+    </div>
+
+    <div class="glass-card">
+      <div class="card-title">Log Proses</div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const isAndroidApp = typeof window.AndroidBridge !== "undefined";
+
+    function addLog(msg) {
+      const box = document.getElementById("logBox");
+      const time = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      box.innerHTML += `[${time}] ${msg}<br>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setConnectionStatus(connected, providerName) {
+      const badge = document.getElementById("adbBadge");
+      const badgeText = document.getElementById("adbBadgeText");
+      const statusText = document.getElementById("serviceStatus");
+
+      if (connected) {
+        badge.classList.add("connected");
+        badgeText.textContent = providerName + " Aktif";
+        statusText.textContent = "Siap membaca aset MLBB via " + providerName;
+      } else {
+        badge.classList.remove("connected");
+        badgeText.textContent = "Terputus";
+        statusText.textContent = "Aktifkan iAdb / Shizuku lalu ketuk Hubungkan";
+      }
+    }
+
+    function connectService() {
+      if (isAndroidApp) {
+        window.AndroidBridge.connectAdbService();
+      } else {
+        addLog("Preview SPCK: Simulasi koneksi iAdb berhasil.");
+        setConnectionStatus(true, "iAdb");
+      }
+    }
+
+    function scanCodes() {
+      const keyword = document.getElementById("scanKeyword").value.trim();
+      if (isAndroidApp) {
+        window.AndroidBridge.scanHeroCodes(keyword);
+      } else {
+        const sample = [
+          { code: "5301", label: "Target / Default" },
+          { code: "5308", label: "Skin Legend (18 file)" },
+          { code: "5309", label: "Skin Collector (15 file)" }
+        ];
+        window.onScanResults(sample);
+        addLog("Preview SPCK: Menampilkan contoh hasil scan kode.");
+      }
+    }
+
+    function selectCode(code) {
+      document.getElementById("srcId").value = code;
+      addLog("Kode ID Sumber diisi: " + code);
+    }
+
+    window.onScanResults = function(list) {
+      const container = document.getElementById("scanResults");
+      container.innerHTML = "";
+      if (!list || list.length === 0) {
+        container.style.display = "none";
+        addLog("Tidak ada kode yang cocok ditemukan.");
+        return;
+      }
+      list.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "scan-item";
+        div.onclick = () => selectCode(item.code);
+        div.innerHTML = `<span>${item.code}</span><small>${item.label}</small>`;
+        container.appendChild(div);
+      });
+      container.style.display = "block";
+    };
+
+    function scanHeroIds() {
+      const srcId = document.getElementById("srcId").value.trim();
+      if (!srcId) {
+        addLog("Isi Kode ID Skin Sumber dulu.");
+        return;
+      }
+      if (isAndroidApp) {
+        window.AndroidBridge.scanAssets(srcId);
+      } else {
+        addLog(`Preview SPCK: Ditemukan 14 Art, 3 Audio, 2 UI untuk ID ${srcId}.`);
+      }
+    }
+
+    function buildScriptZip() {
+      const outName = document.getElementById("outName").value.trim() || "YTTA_Script";
+      const srcId = document.getElementById("srcId").value.trim();
+      const dstId = document.getElementById("dstId").value.trim();
+      const incArt = document.getElementById("incArt").checked;
+      const incAudio = document.getElementById("incAudio").checked;
+      const incUi = document.getElementById("incUi").checked;
+
+      if (!srcId || !dstId) {
+        addLog("Isi Kode ID Sumber dan Target terlebih dahulu.");
+        return;
+      }
+
+      if (isAndroidApp) {
+        window.AndroidBridge.createScriptZip(outName, srcId, dstId, incArt, incAudio, incUi);
+      } else {
+        addLog(`Preview SPCK: Menyalin ID ${srcId} -> ${dstId}...`);
+        setTimeout(() => {
+          addLog(`Selesai! Tersimpan di Download/YTTA_Scripts/${outName}.zip (Simulasi).`);
+        }, 700);
+      }
+    }
+
+    window.onConnectionChanged = function(connected, providerName) {
+      setConnectionStatus(connected, providerName);
+    };
+
+    addLog("YTTA Script Maker siap. Hubungkan iAdb atau Shizuku.");
+  </script>
+</body>
+</html>
